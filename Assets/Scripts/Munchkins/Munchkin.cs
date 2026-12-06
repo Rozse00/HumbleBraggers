@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 
 
-public class Munchkin : MonoBehaviour, IAnomaly
+public class Munchkin : MonoBehaviour, IAnomaly, IOrderable
 {
 
     public struct AppearanceStats
@@ -43,6 +43,9 @@ public class Munchkin : MonoBehaviour, IAnomaly
     [Header("IAnomaly Utility Weights")]
     [SerializeField] private float valueSeconds = 10f;  // Used to calculate how much energy the orb would lose if the Munchkin were left alone for this amount of time 
     [SerializeField] private float resolveProbability = 1f; // Chance the ally has to successfully clear the Munchkin, for now it will be always be set to 1 
+
+    [Header("Orders (Wallpaper Man)")]
+    [SerializeField] private float orderCooldownReduction = 8f;
 
     [Header("Runtime")]
     public State CurrentState { get; private set; }
@@ -343,6 +346,25 @@ public class Munchkin : MonoBehaviour, IAnomaly
 
         currentWindow.Close();
         return true; 
+    }
+    #endregion
+
+    #region IOrderable
+    // [IOrderable] Only a Munchkin that is waiting out its cooldown can use an order
+    public bool CanReceiveOrder => CurrentState == State.Cooldown && activityCooldown > 0f;
+
+    // [IOrderable] An order is a request, not a command: it shortens the remaining cooldown
+    // (more for a higher priority) but the Munchkin still picks its own window and respects
+    // window cooldowns. If it is already working, it refuses.
+    public bool ReceiveOrder(float priority)
+    {
+        if (!CanReceiveOrder)
+        {
+            return false;
+        }
+
+        activityCooldown = Mathf.Max(0f, activityCooldown - orderCooldownReduction * Mathf.Clamp01(priority));
+        return true;
     }
     #endregion
 
