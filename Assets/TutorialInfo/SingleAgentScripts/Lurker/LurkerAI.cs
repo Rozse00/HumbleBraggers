@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 
-public class LurkerAI : MonoBehaviour, IOrderable
+public class LurkerAI : MonoBehaviour
 {
     public enum LurkerState
     {
@@ -67,8 +67,6 @@ public class LurkerAI : MonoBehaviour, IOrderable
         = LurkerState.Hiding;
 
     public bool InLineOfSight { get; private set; }
-
-    public bool CanReceiveOrder => CurrentState == LurkerState.Hiding;
 
     private Renderer[] lurkerRenderers;
     private Collider[] lurkerColliders;
@@ -428,16 +426,4 @@ public class LurkerAI : MonoBehaviour, IOrderable
 
         Dispel();
     }
-
-    // IORDERABLE
-
-    public bool ReceiveOrder(float priority)
-    {
-        if (CurrentState != LurkerState.Hiding)
-            return false;
-
-        unnoticedTimer += unnoticedTime * Mathf.Clamp01(priority);
-        return true;
-    }
-
 }
