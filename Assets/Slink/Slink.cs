@@ -31,6 +31,9 @@ public class Slink : MonoBehaviour
     float attackRange = 5f;
     int health = 20;
     int attackDamage = 5;
+    [SerializeField] float attackCooldown = 1.5f;
+    [SerializeField] float strikeDelay = 0.75f;
+    float nextAttackTime; 
 
     // Update is called once per frame
     void Update()
@@ -137,9 +140,21 @@ public class Slink : MonoBehaviour
                         }
                     }
 
-                    SetAnimatorState("Attack"); //play attack animation
-                    playerHealth.TakeDamage(attackDamage);//apply damage to player
+                    bool justEnteredAttack = previousState != "Attack";
+
+                    SetAnimatorState("Attack"); // play attack animation
+                    if (justEnteredAttack)
+                    {
+                        nextAttackTime = Time.time + strikeDelay; // give the player a moment to react
+                    }
+
+                    if (Time.time >= nextAttackTime)
+                    {
+                        nextAttackTime = Time.time + attackCooldown;
+                        playerHealth.TakeDamage(attackDamage);
+                    }
                     break;
+
                 case "Following":
                     Debug.Log("Slink is following");
                     //locate and slither toward player logic
