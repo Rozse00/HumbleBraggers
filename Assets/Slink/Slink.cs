@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections; 
 
 /*
  * Anneliese Hildoer
@@ -11,7 +12,7 @@ To do before finished:
  ~In main scene make waypoints in doorways and tag them "Door"
  ~Check if reference in the attack case to the method that applies damage to the player is accurate to the player script (line 142)
  */
-public class Slink : MonoBehaviour
+public class Slink : MonoBehaviour, IInteractable
 {
     public Transform playerCamera;//Attach players camera transform
     bool inLineOfSight = false;
@@ -33,12 +34,30 @@ public class Slink : MonoBehaviour
     int attackDamage = 5;
     [SerializeField] float attackCooldown = 1.5f;
     [SerializeField] float strikeDelay = 0.75f;
-    float nextAttackTime; 
+    float nextAttackTime;
+
+    [Header("Defeat & Respawn")]
+    [SerializeField] float respawnDelay = 10f;
+    bool isDefeated;
+    Vector3 spawnPosition;
+    Quaternion spawnRotation;
+    int startHealth;
+    Renderer[] renderers;
+    Collider[] colliders;
+
+    void Awake()
+    {
+        spawnPosition = transform.position;
+        spawnRotation = transform.rotation;
+        startHealth = health;
+        renderers = GetComponentsInChildren<Renderer>();
+        colliders = GetComponentsInChildren<Collider>();
+    }
 
     // Update is called once per frame
     void Update()
     {
-       if (health > 0) 
+       if (health > 0 && !isDefeated) 
         {
             //Calculate distance from slink to player each frame
             if (playerCamera != null)
@@ -233,5 +252,50 @@ public class Slink : MonoBehaviour
             previousState = newState;
         }
     }
+
+    /// <summary>
+    /// Logic for the player to dispell the Slink
+    /// </summary>
+    public string InteractionPrompt => "Defeat";
+    public bool CanInteract(GameObject interactor) => !isDefeated;
+
+    public void Interact(GameObject interactor)
+    {
+        if (CanInteract(interactor)) Defeat();
+    }
+
+    void Defeat()
+    {
+        if (isDefeated) return;
+
+        isDefeated = true;
+        SetVisible(false);
+        StartCoroutine(RespawnAfterDelay());
+    }
+
+    IEnumerator RespawnAfterDelay()
+    {
+        yield return new WaitForSeconds(respawnDelay);
+        Respawn();
+    }
+
+    void Respawn()
+    {
+        transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+        health = startHealth;
+        currentWP = null;
+        currentState = enemyState[2];   // back to following
+        previousState = "";             // so the animator triggers again
+        isDefeated = false;
+        SetVisible(true);
+    }
+
+    // The object stays active (so the timer keeps running); only its renderers and colliders are toggled
+    void SetVisible(bool visible)
+    {
+        foreach (Renderer r in renderers) r.enabled = visible;
+        foreach (Collider c in colliders) c.enabled = visible;
+    }
+
 
 }//Class end
