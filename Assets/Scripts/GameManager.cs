@@ -13,6 +13,11 @@ public class GameManager : MonoBehaviour
         Paused
     }
 
+    [Header("References")]
+    [SerializeField] private Orb orb;
+    [SerializeField] private PlayerHealth wallpaperManHealth;
+    [SerializeField] private PlayerController playerController;
+
     [Header("Game Settings")]
     public float survivalTime = 300f; // 5 minutes
     public bool requireWallpaperManDefeated = false;
@@ -102,6 +107,18 @@ public class GameManager : MonoBehaviour
         );
     }
 
+    private void OnEnable()
+    {
+        if (orb != null) orb.OnEnergyChange += HandleOrbChanged;
+        if (wallpaperManHealth != null) wallpaperManHealth.OnDied += NotifyWallpaperManDefeated;
+    }
+
+    private void OnDisable()
+    {
+        if (orb != null) orb.OnEnergyChange -= HandleOrbChanged;
+        if (wallpaperManHealth != null) wallpaperManHealth.OnDied -= NotifyWallpaperManDefeated;
+    }
+
     // ORB SYSTEM
 
     public void SetOrbCharge(float charge)
@@ -115,6 +132,11 @@ public class GameManager : MonoBehaviour
         {
             LoseGame();
         }
+    }
+
+    private void HandleOrbChanged(float energy, float delta)
+    {
+        SetOrbCharge(orb.MaxEnergy > 0f ? energy / orb.MaxEnergy : 0f);
     }
 
     // WALLPAPER MAN SYSTEM
@@ -132,6 +154,8 @@ public class GameManager : MonoBehaviour
     public void NotifyWallpaperManDefeated()
     {
         wallpaperManDefeated = true;
+        WinGame();
+
     }
 
     // PLAYER SYSTEM
